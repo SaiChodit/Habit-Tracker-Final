@@ -1,0 +1,657 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>LifeTrack – Your Daily Tracker</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@700;800&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet"/>
+<style>
+:root {
+  --bg:#0d0d12; --surface:#16161e; --surface2:#1e1e28;
+  --border:#26263a; --text:#ededf5; --muted:#5a5a78;
+  --habit:#a78bfa; --expense:#34d399; --fitness:#fb923c; --todo:#60a5fa;
+  --danger:#f87171;
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+body{background:var(--bg);color:var(--text);font-family:'DM Sans',sans-serif;min-height:100vh;display:flex;}
+
+/* SIDEBAR */
+.sidebar{
+  width:210px;flex-shrink:0;background:var(--surface);
+  border-right:1px solid var(--border);
+  display:flex;flex-direction:column;padding:28px 0;position:fixed;height:100vh;z-index:50;
+}
+.brand{padding:0 22px 32px;font-family:'Syne',sans-serif;font-size:22px;font-weight:800;letter-spacing:-0.5px;}
+.brand em{color:var(--habit);font-style:normal;}
+.nav-item{
+  display:flex;align-items:center;gap:11px;padding:11px 22px;
+  cursor:pointer;font-size:13.5px;font-weight:500;color:var(--muted);
+  border-left:3px solid transparent;transition:all 0.18s;
+}
+.nav-item:hover{color:var(--text);background:var(--surface2);}
+.nav-item.active{color:var(--text);background:var(--surface2);border-left-color:var(--accent,#a78bfa);}
+.nav-icon{font-size:17px;width:20px;text-align:center;}
+.sidebar-bottom{margin-top:auto;padding:18px 22px;font-size:11px;color:var(--muted);}
+.today-label{background:var(--surface2);border-radius:8px;padding:10px 14px;font-size:12px;color:var(--muted);}
+.today-label strong{display:block;color:var(--text);font-size:13px;margin-bottom:2px;}
+
+/* MAIN */
+.main{margin-left:210px;flex:1;padding:36px 38px;min-height:100vh;}
+.page{display:none;}
+.page.active{display:block;animation:fadeUp 0.35s ease;}
+@keyframes fadeUp{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:translateY(0)}}
+
+/* HEADER */
+.page-header{margin-bottom:28px;}
+.page-header h1{font-family:'Syne',sans-serif;font-size:30px;font-weight:800;margin-bottom:4px;}
+.page-header p{color:var(--muted);font-size:14px;}
+
+/* STAT CARDS */
+.stats-row{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:28px;}
+.stat-card{
+  background:var(--surface);border:1px solid var(--border);
+  border-radius:12px;padding:18px 20px;position:relative;overflow:hidden;
+}
+.stat-card::before{content:'';position:absolute;top:0;left:0;right:0;height:3px;background:var(--c,#a78bfa);}
+.stat-value{font-family:'Syne',sans-serif;font-size:26px;font-weight:800;margin-bottom:3px;}
+.stat-label{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:0.6px;font-weight:500;}
+
+/* CARD */
+.card{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:22px;margin-bottom:18px;}
+.card-head{font-size:15px;font-weight:600;margin-bottom:16px;display:flex;align-items:center;justify-content:space-between;}
+
+/* INPUT ROW */
+.input-row{display:flex;gap:10px;margin-bottom:18px;flex-wrap:wrap;}
+input,select{
+  background:var(--surface2);border:1px solid var(--border);color:var(--text);
+  border-radius:8px;padding:10px 14px;font-family:'DM Sans',sans-serif;font-size:14px;outline:none;
+  transition:border-color 0.2s;
+}
+input:focus,select:focus{border-color:var(--accent,#a78bfa);}
+input{flex:1;min-width:140px;}
+select{min-width:120px;}
+.btn{
+  padding:10px 20px;border:none;border-radius:8px;cursor:pointer;
+  font-family:'DM Sans',sans-serif;font-size:13.5px;font-weight:600;transition:all 0.15s;
+}
+.btn-primary{background:var(--accent,#a78bfa);color:#0d0d12;}
+.btn-primary:hover{filter:brightness(1.1);}
+.btn-sm{padding:6px 14px;font-size:12px;border-radius:6px;}
+.btn-ghost{background:transparent;color:var(--muted);border:1px solid var(--border);}
+.btn-ghost:hover{color:var(--text);border-color:var(--text);}
+.btn-danger{background:transparent;color:var(--danger);border:1px solid transparent;}
+.btn-danger:hover{border-color:var(--danger);}
+
+/* HABIT SPECIFIC */
+.habit-item{
+  display:flex;align-items:center;gap:14px;padding:14px 16px;
+  background:var(--surface2);border-radius:10px;margin-bottom:10px;
+  border:1px solid var(--border);transition:border-color 0.2s;
+}
+.habit-item.done{border-color:#a78bfa44;}
+.habit-check{
+  width:24px;height:24px;border-radius:50%;border:2px solid var(--border);
+  cursor:pointer;display:flex;align-items:center;justify-content:center;
+  flex-shrink:0;transition:all 0.2s;font-size:13px;
+}
+.habit-item.done .habit-check{background:var(--habit);border-color:var(--habit);color:#0d0d12;}
+.habit-info{flex:1;}
+.habit-name{font-size:14px;font-weight:500;margin-bottom:2px;}
+.habit-item.done .habit-name{color:var(--muted);text-decoration:line-through;}
+.habit-streak{font-size:11px;color:var(--muted);}
+.habit-streak span{color:#fb923c;}
+.week-dots{display:flex;gap:4px;margin-top:6px;}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--border);}
+.dot.filled{background:var(--habit);}
+
+/* EXPENSE SPECIFIC */
+.expense-item{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:13px 16px;background:var(--surface2);border-radius:10px;
+  margin-bottom:8px;border:1px solid var(--border);
+}
+.exp-left{display:flex;align-items:center;gap:12px;}
+.exp-icon{width:36px;height:36px;border-radius:9px;display:flex;align-items:center;justify-content:center;font-size:17px;flex-shrink:0;}
+.exp-name{font-size:14px;font-weight:500;}
+.exp-cat{font-size:11px;color:var(--muted);margin-top:2px;}
+.exp-amt{font-family:'Syne',sans-serif;font-size:16px;font-weight:700;color:var(--expense);}
+.exp-bar-wrap{margin-bottom:18px;}
+.exp-bar-label{display:flex;justify-content:space-between;font-size:12px;color:var(--muted);margin-bottom:6px;}
+.exp-bar{height:6px;background:var(--border);border-radius:99px;overflow:hidden;}
+.exp-bar-fill{height:100%;background:var(--expense);border-radius:99px;transition:width 0.6s ease;}
+
+/* FITNESS SPECIFIC */
+.workout-item{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:13px 16px;background:var(--surface2);border-radius:10px;
+  margin-bottom:8px;border:1px solid var(--border);
+}
+.wo-left{display:flex;align-items:center;gap:12px;}
+.wo-icon{width:36px;height:36px;border-radius:9px;background:#fb923c22;display:flex;align-items:center;justify-content:center;font-size:18px;}
+.wo-name{font-size:14px;font-weight:500;}
+.wo-meta{font-size:11px;color:var(--muted);margin-top:2px;}
+.wo-cal{font-size:13px;font-weight:600;color:var(--fitness);}
+.progress-ring{position:relative;width:80px;height:80px;flex-shrink:0;}
+.progress-ring svg{transform:rotate(-90deg);}
+.ring-label{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:16px;font-weight:700;}
+.ring-label small{font-size:9px;color:var(--muted);font-weight:400;}
+
+/* TODO SPECIFIC */
+.todo-item{
+  display:flex;align-items:center;gap:12px;padding:13px 16px;
+  background:var(--surface2);border-radius:10px;margin-bottom:8px;
+  border:1px solid var(--border);transition:border-color 0.2s;
+}
+.todo-item.done{border-color:#60a5fa33;opacity:0.65;}
+.todo-check{
+  width:20px;height:20px;border-radius:5px;border:2px solid var(--border);
+  cursor:pointer;display:flex;align-items:center;justify-content:center;
+  flex-shrink:0;font-size:11px;transition:all 0.2s;
+}
+.todo-item.done .todo-check{background:var(--todo);border-color:var(--todo);color:#fff;}
+.todo-text{flex:1;font-size:14px;}
+.todo-item.done .todo-text{text-decoration:line-through;color:var(--muted);}
+.priority-badge{font-size:10px;padding:2px 8px;border-radius:4px;font-weight:600;}
+.p-high{background:#f8717122;color:#f87171;}
+.p-med{background:#fb923c22;color:#fb923c;}
+.p-low{background:#60a5fa22;color:#60a5fa;}
+
+/* GRID 2COL */
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:18px;}
+
+/* SCROLLBAR */
+::-webkit-scrollbar{width:5px;}
+::-webkit-scrollbar-track{background:transparent;}
+::-webkit-scrollbar-thumb{background:var(--border);border-radius:99px;}
+
+/* RESPONSIVE */
+@media(max-width:900px){
+  .sidebar{width:60px;}
+  .brand,.nav-item span,.sidebar-bottom{display:none;}
+  .main{margin-left:60px;padding:20px;}
+  .stats-row{grid-template-columns:repeat(2,1fr);}
+  .grid2{grid-template-columns:1fr;}
+}
+</style>
+</head>
+<body>
+
+<!-- SIDEBAR -->
+<aside class="sidebar">
+  <div class="brand"><em>Life</em>Track</div>
+  <div class="nav-item active" style="--accent:var(--habit)" onclick="showPage('habit',this,'#a78bfa')">
+    <span class="nav-icon">🔮</span><span>Habits</span>
+  </div>
+  <div class="nav-item" style="--accent:var(--expense)" onclick="showPage('expense',this,'#34d399')">
+    <span class="nav-icon">💰</span><span>Expenses</span>
+  </div>
+  <div class="nav-item" style="--accent:var(--fitness)" onclick="showPage('fitness',this,'#fb923c')">
+    <span class="nav-icon">🏋️</span><span>Fitness</span>
+  </div>
+  <div class="nav-item" style="--accent:var(--todo)" onclick="showPage('todo',this,'#60a5fa')">
+    <span class="nav-icon">✅</span><span>Tasks</span>
+  </div>
+  <div class="sidebar-bottom">
+    <div class="today-label">
+      <strong id="today-date">—</strong>
+      <span id="today-day">—</span>
+    </div>
+  </div>
+</aside>
+
+<!-- MAIN -->
+<main class="main">
+
+  <!-- ====== HABIT PAGE ====== -->
+  <div class="page active" id="page-habit">
+    <div class="page-header">
+      <h1>🔮 Habit Tracker</h1>
+      <p>Build streaks, build yourself.</p>
+    </div>
+    <div class="stats-row" id="habit-stats"></div>
+    <div class="card">
+      <div class="card-head">Add New Habit</div>
+      <div class="input-row">
+        <input id="habit-input" placeholder="e.g. Drink 2L water, Read 30 mins…" onkeydown="if(event.key==='Enter')addHabit()"/>
+        <select id="habit-icon">
+          <option value="💧">💧 Water</option>
+          <option value="📚">📚 Read</option>
+          <option value="🧘">🧘 Meditate</option>
+          <option value="🏃">🏃 Exercise</option>
+          <option value="🥗">🥗 Eat Healthy</option>
+          <option value="😴">😴 Sleep Early</option>
+          <option value="✍️">✍️ Journal</option>
+          <option value="🎯">🎯 Focus</option>
+        </select>
+        <button class="btn btn-primary" onclick="addHabit()">+ Add</button>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-head">Today's Habits <span id="habit-progress-text" style="font-size:12px;color:var(--muted)"></span></div>
+      <div id="habit-list"></div>
+    </div>
+  </div>
+
+  <!-- ====== EXPENSE PAGE ====== -->
+  <div class="page" id="page-expense">
+    <div class="page-header">
+      <h1>💰 Expense Tracker</h1>
+      <p>Track every rupee, build wealth.</p>
+    </div>
+    <div class="stats-row" id="expense-stats"></div>
+    <div class="grid2">
+      <div>
+        <div class="card">
+          <div class="card-head">Add Expense</div>
+          <div class="input-row" style="flex-direction:column;">
+            <input id="exp-name" placeholder="Description (e.g. Lunch, Uber…)"/>
+            <div style="display:flex;gap:10px;">
+              <input id="exp-amt" type="number" placeholder="Amount (₹)" style="flex:1"/>
+              <select id="exp-cat" style="flex:1">
+                <option value="🍔 Food">🍔 Food</option>
+                <option value="🚗 Transport">🚗 Transport</option>
+                <option value="🛍️ Shopping">🛍️ Shopping</option>
+                <option value="🎬 Entertainment">🎬 Entertainment</option>
+                <option value="💊 Health">💊 Health</option>
+                <option value="📚 Education">📚 Education</option>
+                <option value="🏠 Housing">🏠 Housing</option>
+                <option value="📦 Other">📦 Other</option>
+              </select>
+            </div>
+            <button class="btn btn-primary" style="--accent:#34d399" onclick="addExpense()">+ Add Expense</button>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-head">Budget Overview</div>
+          <div class="exp-bar-wrap">
+            <div class="exp-bar-label"><span>Spent</span><span id="budget-pct">0%</span></div>
+            <div class="exp-bar"><div class="exp-bar-fill" id="budget-bar" style="width:0%"></div></div>
+          </div>
+          <div style="display:flex;gap:10px;align-items:center;">
+            <input id="budget-input" type="number" placeholder="Set monthly budget (₹)" style="flex:1"/>
+            <button class="btn btn-ghost btn-sm" onclick="setBudget()">Set</button>
+          </div>
+        </div>
+      </div>
+      <div class="card" style="max-height:520px;overflow-y:auto;">
+        <div class="card-head">Recent Expenses</div>
+        <div id="expense-list"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ====== FITNESS PAGE ====== -->
+  <div class="page" id="page-fitness">
+    <div class="page-header">
+      <h1>🏋️ Fitness Tracker</h1>
+      <p>Every rep counts. Every day matters.</p>
+    </div>
+    <div class="stats-row" id="fitness-stats"></div>
+    <div class="grid2">
+      <div>
+        <div class="card">
+          <div class="card-head">Log Workout</div>
+          <div class="input-row" style="flex-direction:column;">
+            <select id="wo-type">
+              <option value="🏃 Running">🏃 Running</option>
+              <option value="🚴 Cycling">🚴 Cycling</option>
+              <option value="🏋️ Weight Training">🏋️ Weight Training</option>
+              <option value="🧘 Yoga">🧘 Yoga</option>
+              <option value="🏊 Swimming">🏊 Swimming</option>
+              <option value="⚽ Sports">⚽ Sports</option>
+              <option value="🥊 Boxing">🥊 Boxing</option>
+              <option value="🤸 HIIT">🤸 HIIT</option>
+            </select>
+            <div style="display:flex;gap:10px;">
+              <input id="wo-duration" type="number" placeholder="Duration (min)" style="flex:1"/>
+              <input id="wo-cal" type="number" placeholder="Calories burned" style="flex:1"/>
+            </div>
+            <button class="btn btn-primary" style="--accent:#fb923c" onclick="addWorkout()">+ Log Workout</button>
+          </div>
+        </div>
+        <div class="card" style="text-align:center;">
+          <div class="card-head" style="justify-content:center;">Daily Calorie Goal</div>
+          <div style="display:flex;justify-content:center;margin-bottom:14px;">
+            <div class="progress-ring">
+              <svg width="80" height="80" viewBox="0 0 80 80">
+                <circle cx="40" cy="40" r="34" fill="none" stroke="#26263a" stroke-width="8"/>
+                <circle id="calorie-ring" cx="40" cy="40" r="34" fill="none" stroke="#fb923c" stroke-width="8"
+                  stroke-dasharray="213.6" stroke-dashoffset="213.6" stroke-linecap="round"/>
+              </svg>
+              <div class="ring-label"><span id="cal-pct">0%</span><small>of goal</small></div>
+            </div>
+          </div>
+          <div style="display:flex;gap:10px;align-items:center;">
+            <input id="cal-goal-input" type="number" placeholder="Calorie goal (e.g. 500)" style="flex:1"/>
+            <button class="btn btn-ghost btn-sm" onclick="setCalGoal()">Set</button>
+          </div>
+        </div>
+      </div>
+      <div class="card" style="max-height:520px;overflow-y:auto;">
+        <div class="card-head">Workout Log</div>
+        <div id="workout-list"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ====== TODO PAGE ====== -->
+  <div class="page" id="page-todo">
+    <div class="page-header">
+      <h1>✅ Task Manager</h1>
+      <p>Stay focused, get things done.</p>
+    </div>
+    <div class="stats-row" id="todo-stats"></div>
+    <div class="card">
+      <div class="card-head">New Task</div>
+      <div class="input-row">
+        <input id="todo-input" placeholder="What needs to be done?" onkeydown="if(event.key==='Enter')addTodo()" style="flex:2"/>
+        <select id="todo-priority">
+          <option value="high">🔴 High</option>
+          <option value="med" selected>🟡 Medium</option>
+          <option value="low">🔵 Low</option>
+        </select>
+        <select id="todo-cat">
+          <option value="Work">💼 Work</option>
+          <option value="Personal">🏠 Personal</option>
+          <option value="Study">📚 Study</option>
+          <option value="Health">💊 Health</option>
+          <option value="Other">📦 Other</option>
+        </select>
+        <button class="btn btn-primary" style="--accent:#60a5fa" onclick="addTodo()">+ Add</button>
+      </div>
+    </div>
+    <div class="grid2">
+      <div class="card">
+        <div class="card-head">Pending <span id="pending-count" style="font-size:12px;color:var(--muted)"></span></div>
+        <div id="todo-pending"></div>
+      </div>
+      <div class="card">
+        <div class="card-head">Completed <span id="done-count" style="font-size:12px;color:var(--muted)"></span></div>
+        <div id="todo-done"></div>
+      </div>
+    </div>
+  </div>
+
+</main>
+
+<script>
+// ── DATE ──────────────────────────────────────────────
+const days = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+const months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const now = new Date();
+document.getElementById('today-date').textContent = `${now.getDate()} ${months[now.getMonth()]} ${now.getFullYear()}`;
+document.getElementById('today-day').textContent = days[now.getDay()];
+
+// ── NAV ───────────────────────────────────────────────
+function showPage(id, el, accent) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  document.getElementById('page-' + id).classList.add('active');
+  el.classList.add('active');
+  document.documentElement.style.setProperty('--accent', accent);
+}
+
+// ═══════════════════════════════════════════════════════
+// HABIT TRACKER
+// ═══════════════════════════════════════════════════════
+let habits = [
+  { id:1, name:'Drink 2L Water', icon:'💧', done:false, streak:7, week:[1,1,1,1,1,1,0] },
+  { id:2, name:'Read 30 Minutes', icon:'📚', done:true, streak:3, week:[1,0,1,1,0,1,1] },
+  { id:3, name:'Morning Meditation', icon:'🧘', done:false, streak:12, week:[1,1,1,1,1,1,1] },
+];
+
+function renderHabits() {
+  const done = habits.filter(h => h.done).length;
+  const total = habits.length;
+  document.getElementById('habit-progress-text').textContent = `${done}/${total} done`;
+
+  document.getElementById('habit-stats').innerHTML = `
+    <div class="stat-card" style="--c:#a78bfa"><div class="stat-value">${total}</div><div class="stat-label">Total Habits</div></div>
+    <div class="stat-card" style="--c:#34d399"><div class="stat-value">${done}</div><div class="stat-label">Completed Today</div></div>
+    <div class="stat-card" style="--c:#fb923c"><div class="stat-value">${Math.max(...habits.map(h=>h.streak),0)}🔥</div><div class="stat-label">Best Streak</div></div>
+    <div class="stat-card" style="--c:#60a5fa"><div class="stat-value">${total?Math.round(done/total*100):0}%</div><div class="stat-label">Today's Rate</div></div>
+  `;
+
+  const list = document.getElementById('habit-list');
+  if (!habits.length) { list.innerHTML = '<p style="color:var(--muted);text-align:center;padding:20px;">No habits yet. Add one above!</p>'; return; }
+  list.innerHTML = habits.map(h => `
+    <div class="habit-item ${h.done?'done':''}" id="habit-${h.id}">
+      <div class="habit-check" onclick="toggleHabit(${h.id})">${h.done ? '✓' : ''}</div>
+      <div style="font-size:22px">${h.icon}</div>
+      <div class="habit-info">
+        <div class="habit-name">${h.name}</div>
+        <div class="habit-streak">🔥 <span>${h.streak}</span> day streak</div>
+        <div class="week-dots">${h.week.map(d=>`<div class="dot ${d?'filled':''}"></div>`).join('')}</div>
+      </div>
+      <button class="btn btn-danger btn-sm" onclick="removeHabit(${h.id})">✕</button>
+    </div>
+  `).join('');
+}
+
+function addHabit() {
+  const name = document.getElementById('habit-input').value.trim();
+  const icon = document.getElementById('habit-icon').value;
+  if (!name) return;
+  habits.push({ id: Date.now(), name, icon, done: false, streak: 0, week: [0,0,0,0,0,0,0] });
+  document.getElementById('habit-input').value = '';
+  renderHabits();
+}
+
+function toggleHabit(id) {
+  const h = habits.find(h => h.id === id);
+  h.done = !h.done;
+  if (h.done) { h.streak++; h.week[6] = 1; }
+  else { h.streak = Math.max(0, h.streak - 1); h.week[6] = 0; }
+  renderHabits();
+}
+
+function removeHabit(id) {
+  habits = habits.filter(h => h.id !== id);
+  renderHabits();
+}
+
+// ═══════════════════════════════════════════════════════
+// EXPENSE TRACKER
+// ═══════════════════════════════════════════════════════
+let expenses = [
+  { id:1, name:'Lunch', cat:'🍔 Food', amt:180 },
+  { id:2, name:'Uber Ride', cat:'🚗 Transport', amt:95 },
+  { id:3, name:'Netflix', cat:'🎬 Entertainment', amt:199 },
+];
+let budget = 5000;
+
+const catColors = { '🍔 Food':'#fb923c','🚗 Transport':'#60a5fa','🛍️ Shopping':'#a78bfa','🎬 Entertainment':'#f472b6','💊 Health':'#34d399','📚 Education':'#fbbf24','🏠 Housing':'#94a3b8','📦 Other':'#6b7280' };
+
+function renderExpenses() {
+  const total = expenses.reduce((s,e) => s + e.amt, 0);
+  const pct = Math.min(100, Math.round(total / budget * 100));
+
+  document.getElementById('expense-stats').innerHTML = `
+    <div class="stat-card" style="--c:#34d399"><div class="stat-value">₹${total.toLocaleString()}</div><div class="stat-label">Total Spent</div></div>
+    <div class="stat-card" style="--c:#60a5fa"><div class="stat-value">₹${(budget - total).toLocaleString()}</div><div class="stat-label">Remaining</div></div>
+    <div class="stat-card" style="--c:#fb923c"><div class="stat-value">${expenses.length}</div><div class="stat-label">Transactions</div></div>
+    <div class="stat-card" style="--c:#a78bfa"><div class="stat-value">₹${budget.toLocaleString()}</div><div class="stat-label">Monthly Budget</div></div>
+  `;
+
+  document.getElementById('budget-pct').textContent = pct + '%';
+  document.getElementById('budget-bar').style.width = pct + '%';
+  document.getElementById('budget-bar').style.background = pct > 85 ? '#f87171' : '#34d399';
+
+  const list = document.getElementById('expense-list');
+  if (!expenses.length) { list.innerHTML = '<p style="color:var(--muted);text-align:center;padding:20px;">No expenses logged yet.</p>'; return; }
+  list.innerHTML = [...expenses].reverse().map(e => `
+    <div class="expense-item">
+      <div class="exp-left">
+        <div class="exp-icon" style="background:${catColors[e.cat]||'#444'}22;color:${catColors[e.cat]||'#aaa'}">${e.cat.split(' ')[0]}</div>
+        <div><div class="exp-name">${e.name}</div><div class="exp-cat">${e.cat}</div></div>
+      </div>
+      <div style="display:flex;align-items:center;gap:10px;">
+        <div class="exp-amt">₹${e.amt.toLocaleString()}</div>
+        <button class="btn btn-danger btn-sm" onclick="removeExpense(${e.id})">✕</button>
+      </div>
+    </div>
+  `).join('');
+}
+
+function addExpense() {
+  const name = document.getElementById('exp-name').value.trim();
+  const amt = parseFloat(document.getElementById('exp-amt').value);
+  const cat = document.getElementById('exp-cat').value;
+  if (!name || !amt) return;
+  expenses.push({ id: Date.now(), name, cat, amt });
+  document.getElementById('exp-name').value = '';
+  document.getElementById('exp-amt').value = '';
+  renderExpenses();
+}
+
+function removeExpense(id) {
+  expenses = expenses.filter(e => e.id !== id);
+  renderExpenses();
+}
+
+function setBudget() {
+  const v = parseFloat(document.getElementById('budget-input').value);
+  if (v > 0) { budget = v; document.getElementById('budget-input').value = ''; renderExpenses(); }
+}
+
+// ═══════════════════════════════════════════════════════
+// FITNESS TRACKER
+// ═══════════════════════════════════════════════════════
+let workouts = [
+  { id:1, type:'🏃 Running', duration:30, cal:280 },
+  { id:2, type:'🏋️ Weight Training', duration:45, cal:350 },
+];
+let calGoal = 500;
+
+function renderFitness() {
+  const totalCal = workouts.reduce((s,w) => s+w.cal, 0);
+  const totalMin = workouts.reduce((s,w) => s+w.duration, 0);
+  const pct = Math.min(100, Math.round(totalCal / calGoal * 100));
+  const circumference = 213.6;
+  const offset = circumference - (pct / 100) * circumference;
+
+  document.getElementById('fitness-stats').innerHTML = `
+    <div class="stat-card" style="--c:#fb923c"><div class="stat-value">${totalCal}</div><div class="stat-label">Calories Burned</div></div>
+    <div class="stat-card" style="--c:#34d399"><div class="stat-value">${totalMin}m</div><div class="stat-label">Active Minutes</div></div>
+    <div class="stat-card" style="--c:#60a5fa"><div class="stat-value">${workouts.length}</div><div class="stat-label">Workouts Today</div></div>
+    <div class="stat-card" style="--c:#a78bfa"><div class="stat-value">${pct}%</div><div class="stat-label">Goal Progress</div></div>
+  `;
+
+  document.getElementById('calorie-ring').style.strokeDashoffset = offset;
+  document.getElementById('cal-pct').textContent = pct + '%';
+
+  const list = document.getElementById('workout-list');
+  if (!workouts.length) { list.innerHTML = '<p style="color:var(--muted);text-align:center;padding:20px;">No workouts logged yet.</p>'; return; }
+  list.innerHTML = [...workouts].reverse().map(w => `
+    <div class="workout-item">
+      <div class="wo-left">
+        <div class="wo-icon">${w.type.split(' ')[0]}</div>
+        <div>
+          <div class="wo-name">${w.type.split(' ').slice(1).join(' ')}</div>
+          <div class="wo-meta">⏱ ${w.duration} min</div>
+        </div>
+      </div>
+      <div style="display:flex;align-items:center;gap:10px;">
+        <div class="wo-cal">🔥 ${w.cal} kcal</div>
+        <button class="btn btn-danger btn-sm" onclick="removeWorkout(${w.id})">✕</button>
+      </div>
+    </div>
+  `).join('');
+}
+
+function addWorkout() {
+  const type = document.getElementById('wo-type').value;
+  const duration = parseInt(document.getElementById('wo-duration').value);
+  const cal = parseInt(document.getElementById('wo-cal').value);
+  if (!duration || !cal) return;
+  workouts.push({ id: Date.now(), type, duration, cal });
+  document.getElementById('wo-duration').value = '';
+  document.getElementById('wo-cal').value = '';
+  renderFitness();
+}
+
+function removeWorkout(id) {
+  workouts = workouts.filter(w => w.id !== id);
+  renderFitness();
+}
+
+function setCalGoal() {
+  const v = parseInt(document.getElementById('cal-goal-input').value);
+  if (v > 0) { calGoal = v; document.getElementById('cal-goal-input').value = ''; renderFitness(); }
+}
+
+// ═══════════════════════════════════════════════════════
+// TODO TRACKER
+// ═══════════════════════════════════════════════════════
+let todos = [
+  { id:1, text:'Submit project report', priority:'high', cat:'Work', done:false },
+  { id:2, text:'Buy groceries', priority:'med', cat:'Personal', done:false },
+  { id:3, text:'30 min evening walk', priority:'low', cat:'Health', done:true },
+];
+
+const priorityLabel = { high:'🔴 High', med:'🟡 Medium', low:'🔵 Low' };
+const priorityClass = { high:'p-high', med:'p-med', low:'p-low' };
+
+function renderTodos() {
+  const pending = todos.filter(t => !t.done);
+  const done = todos.filter(t => t.done);
+
+  document.getElementById('todo-stats').innerHTML = `
+    <div class="stat-card" style="--c:#60a5fa"><div class="stat-value">${todos.length}</div><div class="stat-label">Total Tasks</div></div>
+    <div class="stat-card" style="--c:#f87171"><div class="stat-value">${todos.filter(t=>t.priority==='high'&&!t.done).length}</div><div class="stat-label">High Priority</div></div>
+    <div class="stat-card" style="--c:#34d399"><div class="stat-value">${done.length}</div><div class="stat-label">Completed</div></div>
+    <div class="stat-card" style="--c:#fb923c"><div class="stat-value">${todos.length?Math.round(done.length/todos.length*100):0}%</div><div class="stat-label">Completion Rate</div></div>
+  `;
+
+  document.getElementById('pending-count').textContent = `(${pending.length})`;
+  document.getElementById('done-count').textContent = `(${done.length})`;
+
+  const renderList = (items, containerId) => {
+    const el = document.getElementById(containerId);
+    if (!items.length) { el.innerHTML = `<p style="color:var(--muted);text-align:center;padding:20px;font-size:13px;">Nothing here!</p>`; return; }
+    el.innerHTML = items.map(t => `
+      <div class="todo-item ${t.done?'done':''}">
+        <div class="todo-check" onclick="toggleTodo(${t.id})">${t.done?'✓':''}</div>
+        <div style="flex:1">
+          <div class="todo-text">${t.text}</div>
+          <div style="font-size:11px;color:var(--muted);margin-top:3px;">${t.cat}</div>
+        </div>
+        <span class="priority-badge ${priorityClass[t.priority]}">${priorityLabel[t.priority]}</span>
+        <button class="btn btn-danger btn-sm" onclick="removeTodo(${t.id})">✕</button>
+      </div>
+    `).join('');
+  };
+
+  renderList(pending, 'todo-pending');
+  renderList(done, 'todo-done');
+}
+
+function addTodo() {
+  const text = document.getElementById('todo-input').value.trim();
+  const priority = document.getElementById('todo-priority').value;
+  const cat = document.getElementById('todo-cat').value;
+  if (!text) return;
+  todos.push({ id: Date.now(), text, priority, cat, done: false });
+  document.getElementById('todo-input').value = '';
+  renderTodos();
+}
+
+function toggleTodo(id) {
+  const t = todos.find(t => t.id === id);
+  t.done = !t.done;
+  renderTodos();
+}
+
+function removeTodo(id) {
+  todos = todos.filter(t => t.id !== id);
+  renderTodos();
+}
+
+// ── INIT ────────────────────────────────────────────────
+renderHabits();
+renderExpenses();
+renderFitness();
+renderTodos();
+</script>
+</body>
+</html>
